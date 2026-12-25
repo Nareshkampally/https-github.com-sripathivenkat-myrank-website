@@ -1,0 +1,378 @@
+/* Flat, ruled surfaces keep the parent workspace readable at a glance. */
+@media screen and (forced-colors: none) {
+  @scope (html:not(.contrast-high):has(.adult-sidebar[data-workspace="parent"])) {
+    .adult-sidebar, .adult-workspace, #modal-root {
+      --ink: #302732;
+      --muted: #645863;
+      --line: #ddd4d3;
+      --forest: #704467;
+      --forest-dark: #57334f;
+      --action-tint: #f2e9f1;
+      --paper: #fffdfb;
+      --canvas: #f3efeb;
+      --emphasis: #4b2b49;
+      --accent-line: #d6c2d2;
+      color: var(--ink);
+    }
+    .adult-workspace {
+      background-color: var(--canvas);
+      background-image: linear-gradient(#4b2b4907 1px, transparent 1px),
+        linear-gradient(90deg, #4b2b4907 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    .adult-sidebar {
+      background: var(--paper);
+      border-inline-end: 1px solid var(--line);
+    }
+    .adult-sidebar .logo {
+      color: var(--emphasis);
+    }
+    .adult-sidebar .logo-mark, .adult-topbar .logo-mark {
+      background: var(--forest);
+      color: white;
+      border-radius: 7px;
+    }
+    .adult-sidebar .logo-mark::after, .adult-topbar .logo-mark::after {
+      background: #c7a9c0;
+      border-color: var(--paper);
+    }
+    .adult-sidebar .sidebar-label {
+      text-transform: none;
+      letter-spacing: .02em;
+      color: var(--muted);
+    }
+    .adult-sidebar nav a, .sidebar-bottom a, .sidebar-bottom .text-button, .sidebar-bottom p {
+      color: var(--muted);
+    }
+    .adult-sidebar nav a {
+      border: 1px solid transparent;
+      padding: 11px 13px;
+      border-radius: 6px;
+    }
+    .adult-sidebar nav a:hover {
+      background: var(--canvas);
+      color: var(--ink);
+    }
+    .adult-sidebar nav a.active {
+      background: var(--action-tint);
+      border-color: var(--accent-line);
+      color: var(--forest-dark);
+      font-weight: 750;
+    }
+    .sidebar-bottom {
+      border-color: var(--line);
+    }
+    .adult-topbar, .adult-mobile-nav {
+      background: var(--paper);
+      border-color: var(--line);
+    }
+    .workspace-breadcrumb, .workspace-breadcrumb .icon {
+      color: var(--muted);
+    }
+    .workspace-breadcrumb strong {
+      color: var(--ink);
+    }
+    .account-avatar {
+      color: var(--forest-dark);
+      background: var(--action-tint);
+    }
+    .adult-topbar .icon-button {
+      background: var(--paper);
+      color: var(--forest);
+      border-color: var(--line);
+    }
+    .adult-topbar .icon-button:hover {
+      background: var(--action-tint);
+    }
+    .adult-mobile-nav a {
+      color: var(--muted);
+    }
+    .adult-mobile-nav a.active {
+      color: var(--forest-dark);
+      background: var(--action-tint);
+    }
+    .adult-content :is(.card, .stat, .help-item, .overview-more) {
+      background-color: var(--paper);
+      border-color: var(--line);
+      border-radius: 9px;
+    }
+    .adult-content .eyebrow, .overview-explainer summary {
+      color: var(--forest-dark);
+    }
+    .adult-content .button, #modal-root .button {
+      border-radius: 6px;
+    }
+    .adult-content .pill-tabs :is(a, button) {
+      color: var(--muted);
+      border-radius: 6px;
+    }
+    .adult-content .pill-tabs :is(a, button):hover {
+      background: var(--action-tint);
+    }
+    .adult-content .pill-tabs .active {
+      background: var(--forest-dark);
+      color: white;
+      border-color: var(--forest-dark);
+    }
+    .adult-content :is(input, select, textarea), #modal-root :is(input, select, textarea) {
+      border-color: #998894;
+      accent-color: var(--forest);
+    }
+    .adult-sidebar :is(a, button):focus-visible,
+    .adult-workspace :focus-visible, #modal-root :focus-visible {
+      outline-color: var(--forest);
+    }
+    .parent-overview .overview-heading h1 {
+      font-size: clamp(1.43rem, 2.7vw, 2.25rem);
+      letter-spacing: -.04em;
+      font-weight: 790;
+    }
+    .parent-overview .overview-heading > .button {
+      background: var(--paper);
+      border-color: var(--line);
+      padding-inline: 10px;
+    }
+    .parent-overview .overview-heading > .button:hover {
+      background: var(--action-tint);
+      border-color: var(--forest);
+    }
+    .parent-overview .overview-learner {
+      background: var(--paper);
+      border-color: var(--line);
+      color: var(--muted);
+      border-radius: 6px;
+    }
+    .parent-overview .overview-learner:hover {
+      border-color: #a1809b;
+    }
+    .parent-overview .overview-learner.selected {
+      background: var(--action-tint);
+      border-color: #a1809b;
+    }
+    .overview-learner > .icon {
+      color: var(--forest);
+    }
+    .overview-avatar.peach {
+      background: #e9d8e6;
+      color: var(--forest-dark);
+    }
+    .overview-avatar.blue {
+      background: #eae4df;
+      color: #59463c;
+    }
+    .overview-learning-strip {
+      background: var(--paper);
+      border-color: var(--line);
+      border-radius: 9px;
+      padding-inline: 18px;
+    }
+    .overview-learning-strip h2 {
+      color: var(--emphasis);
+      font-size: 1.05rem;
+    }
+    .overview-key-metrics {
+      gap: 4px;
+    }
+    .overview-key-metrics div, .overview-key-metrics div:first-child {
+      padding: 3px 12px;
+      border: 0;
+      background: #f6f0f4;
+      border-radius: 4px;
+    }
+    .overview-key-metrics dt {
+      font-weight: 620;
+      line-height: 1.2;
+    }
+    .overview-key-metrics dd {
+      color: var(--forest-dark);
+      font-size: 1.34rem;
+      font-weight: 780;
+      letter-spacing: -.025em;
+    }
+    .analysis-summary {
+      background: var(--emphasis);
+    }
+    .analysis-summary p, .adult-content .analysis-summary .eyebrow {
+      color: #f1e5ef;
+    }
+    .analysis-summary > .button {
+      background: var(--action-tint);
+      color: var(--forest-dark);
+      border-color: var(--action-tint);
+    }
+    .analysis-summary > .button:hover {
+      background: white;
+    }
+    .adult-content .card.overview-support-card {
+      background: var(--paper);
+      border-color: var(--accent-line) !important;
+      overflow: clip;
+    }
+    .overview-support-heading {
+      align-self: stretch;
+      margin: -18px -18px 10px;
+      padding: 10px 18px;
+      background: var(--emphasis);
+      color: white;
+    }
+    .overview-support-heading h2 {
+      color: inherit;
+      font-size: clamp(18px, 2vw, 23px);
+      font-weight: 700;
+    }
+    .overview-support-heading .overview-support-icon {
+      color: #f7eaf5;
+      background: #6a4867;
+      border-radius: 50%;
+    }
+    .overview-support-card > h3 {
+      font-size: 1.42rem;
+      line-height: 1.15;
+      letter-spacing: -.025em;
+    }
+    .overview-support-card > p {
+      color: var(--muted);
+    }
+    .overview-support-card > .button {
+      color: var(--forest-dark);
+      border-color: var(--accent-line);
+      background: var(--action-tint);
+    }
+    .overview-support-card > .button:hover {
+      background: #eadbe8;
+    }
+    .overview-try-together {
+      align-self: stretch;
+      margin: 10px 0 8px;
+      padding: 9px 12px;
+      background: var(--action-tint);
+      border-radius: 5px;
+    }
+    .overview-try-together strong {
+      color: var(--forest-dark);
+      font-weight: 760;
+    }
+    .overview-worked-example {
+      border-block: 1px solid var(--line);
+    }
+    .overview-worked-example summary {
+      color: var(--ink);
+    }
+    .overview-worked-example summary:hover {
+      color: var(--forest);
+    }
+    .overview-help-actions > .text-button {
+      font-size: 15px;
+      font-weight: 690;
+      text-underline-offset: 4px;
+    }
+    .parent-overview .overview-section-head {
+      border-bottom: 1px solid var(--line);
+      margin-inline: -18px;
+      padding: 10px 18px;
+    }
+    .parent-overview .overview-section-head h2 {
+      font-weight: 760;
+      letter-spacing: -.024em;
+    }
+    .overview-section-head h2 > .icon, .overview-plan-icon {
+      color: var(--forest);
+    }
+    .overview-section-head > a:hover {
+      text-decoration: underline;
+    }
+    .overview-subject.peach, .overview-bar.peach {
+      --tint: #f6e8e2;
+      --pigment: #914731;
+    }
+    .overview-subject.blue, .overview-bar.blue {
+      --tint: #e2efeb;
+      --pigment: #276861;
+    }
+    .overview-subject.yellow, .overview-bar.yellow {
+      --tint: #f3ebda;
+      --pigment: #76571f;
+    }
+    .overview-subject.lilac, .overview-bar.lilac {
+      --tint: #efe7f5;
+      --pigment: #6c4982;
+    }
+    .overview-subject-symbol {
+      background: var(--tint);
+      color: var(--pigment);
+      border-radius: 5px;
+    }
+    .overview-subject strong {
+      color: var(--ink);
+    }
+    .overview-subject .overview-subject-score {
+      color: var(--pigment);
+      background: var(--tint);
+      border-radius: 4px;
+      padding-inline: 6px;
+      font-size: 14px;
+    }
+    .overview-subject > summary:hover, .overview-subject[open] > summary {
+      background: var(--canvas);
+    }
+    .overview-subject-detail {
+      background: var(--canvas);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+    }
+    .overview-subject-detail .overview-detail-heading {
+      background: var(--action-tint);
+      color: var(--forest-dark);
+      border-color: var(--forest);
+    }
+    .overview-subject-detail .overview-progress {
+      --subject-accent: var(--pigment);
+    }
+    .overview-progress, .overview-progress::-webkit-progress-bar {
+      background: #e6dbdf;
+    }
+    .overview-score-chart a:hover {
+      background: var(--canvas);
+    }
+    .overview-bar-track {
+      background: repeating-linear-gradient(to top, #f7f2ef 0 calc(25% - 1px), var(--line) calc(25% - 1px) 25%);
+      border-color: #c8b8bf;
+    }
+    .overview-bar {
+      background: var(--pigment, var(--forest));
+      border-radius: 3px 3px 0 0;
+    }
+    .overview-chart-date {
+      color: var(--muted);
+    }
+    .overview-plan-icon {
+      background: var(--action-tint);
+    }
+    .overview-shortcuts > :is(a, button) {
+      background: var(--canvas);
+      border-color: var(--line);
+    }
+    .overview-shortcuts > :is(a, button):hover {
+      background: var(--action-tint);
+    }
+    @media (max-width: 760px) {
+      .overview-learning-strip {
+        padding-inline: 12px;
+      }
+      .overview-key-metrics div, .overview-key-metrics div:first-child {
+        padding-inline: 4px;
+      }
+      .overview-key-metrics dt {
+        font-size: 12px;
+      }
+    }
+    @media (max-width: 460px) {
+      .parent-overview .overview-heading h1 {
+        font-size: 1.23rem;
+      }
+      .parent-overview .overview-heading > .button {
+        padding-inline: 6px;
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+project_id = "myrank"
+[functions.generate-question]
+verify_jwt = false
+# The function verifies the user's JWT against Supabase Auth and checks their
+# authoritative editorial role before any model call. Platform JWT middleware
+# is disabled for compatibility with current publishable keys; it is not auth.
+
+[functions.training-scan]
+# Uses the child session RPC for authentication.
+verify_jwt = false

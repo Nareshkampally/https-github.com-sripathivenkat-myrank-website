@@ -1,0 +1,511 @@
+/* Keep the scenery fixed while the learner moves between activities. */
+#app[data-learner-world] {
+  position: relative;
+  isolation: isolate;
+  background: var(--world-canvas);
+}
+
+:is(#app, #modal-root)[data-learner-world] {
+  --forest: var(--world-accent);
+  --forest-dark: var(--world-deep);
+  --action-tint: var(--world-tint);
+  --world-border: color-mix(in srgb, var(--world-accent) 24%, white);
+  --world-paper: color-mix(in srgb, var(--world-tint) 48%, white);
+}
+
+#app[data-learner-world] {
+  --world-backdrop: var(--world-landscape);
+  --world-veil: color-mix(in srgb, var(--world-canvas) 50%, transparent);
+  --world-veil-start: 24%;
+  --world-veil-end: 76%;
+  --world-horizon-shade: linear-gradient(0deg, var(--world-deep), transparent 44%);
+  --world-glint: color-mix(in srgb, var(--world-spark) 72%, white);
+  --world-motion: world-drift;
+  --world-motif:
+    radial-gradient(circle at 12% 26%, var(--world-glint) 0 2px, transparent 4px),
+    radial-gradient(circle at 77% 39%, var(--world-glint) 0 2px, transparent 4px),
+    radial-gradient(circle at 42% 75%, var(--world-glint) 0 1px, transparent 3px);
+  --world-motif-size: 143px 171px;
+  --world-motif-offset: 0 -171px, 0 -342px, 0 -171px;
+}
+
+#app[data-learner-world]::before,
+#app[data-learner-world]::after {
+  content: '';
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+#app[data-learner-world]::before {
+  background: linear-gradient(90deg, transparent, var(--world-veil) var(--world-veil-start) var(--world-veil-end), transparent),
+    var(--world-horizon-shade),
+    var(--world-backdrop) center center / cover no-repeat;
+}
+
+#app[data-learner-world]::after {
+  opacity: .58;
+  background-image: var(--world-motif);
+  background-size: var(--world-motif-size);
+  mask-image: linear-gradient(90deg, black, transparent 22% 78%, black);
+  animation: var(--world-motion) 22s linear infinite;
+}
+
+.world-background-video {
+  position: fixed;
+  z-index: -2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+#app[data-learner-world]:has(> .world-background-video[data-playing]) {
+  --world-backdrop: none;
+}
+
+#app[data-learner-world]:has(> .world-background-video[data-playing])::after {
+  display: none;
+}
+
+#app[data-learner-world="speed"] {
+  --world-motion: world-race;
+  --world-motif:
+    linear-gradient(147deg, transparent 46%, #b8ebffba 48% 49%, transparent 50%),
+    linear-gradient(147deg, transparent 49%, #ffdc6aa3 50% 51%, transparent 52%);
+  --world-motif-size: 260px 156px;
+}
+
+#app[data-learner-world="ocean"] {
+  --world-motif:
+    radial-gradient(circle at 32% 30%, transparent 0 5px, #baf9ff91 6px 7px, transparent 9px),
+    radial-gradient(circle at 77% 78%, transparent 0 11px, #baf9ff69 12px 13px, transparent 15px);
+  --world-motif-size: 161px 209px;
+  --world-motif-offset: 0 -209px, 0 -418px;
+}
+
+#app:is([data-learner-world="arcade"], [data-learner-world="mushroom"]) {
+  --world-motif:
+    conic-gradient(from 90deg at 4px 4px, transparent 25%, var(--world-glint) 0 50%, transparent 0),
+    conic-gradient(from 90deg at 2px 2px, transparent 25%, var(--world-glint) 0 50%, transparent 0);
+  --world-motif-size: 149px 197px, 103px 137px;
+  --world-motif-offset: 149px -197px, 103px -137px;
+}
+
+#app:is([data-learner-world="space"], [data-learner-world="ninja"]) {
+  --world-motif:
+    radial-gradient(ellipse at 25% 24%, #fff 0 1px, transparent 2px),
+    radial-gradient(ellipse at 64% 70%, var(--world-glint) 0 1px, transparent 4px);
+  --world-motif-size: 87px 119px, 113px 163px;
+  --world-motif-offset: 0 -119px, 0 -163px;
+}
+
+@keyframes world-drift {
+  to {
+    background-position: var(--world-motif-offset);
+  }
+}
+
+@keyframes world-race {
+  to {
+    background-position: -520px 312px, -520px 312px;
+  }
+}
+
+#app[data-learner-world] .child-shell {
+  position: relative;
+  padding-bottom: 38px;
+}
+
+#app[data-learner-world] .child-header {
+  border-color: var(--world-border);
+  background: var(--world-paper);
+}
+
+#app[data-learner-world] .logo-mark {
+  background: var(--world-accent);
+}
+
+#app[data-learner-world] .logo-mark::after {
+  background: var(--world-spark);
+}
+
+#app[data-learner-world] .child-nav {
+  background: var(--world-tint);
+}
+
+#app[data-learner-world] .child-nav a {
+  color: var(--world-deep);
+}
+
+#app[data-learner-world] .child-nav a.active {
+  background: var(--world-deep);
+  color: white;
+}
+
+#app[data-learner-world] :is(.child-look-link, .child-header .icon-button) {
+  border-color: var(--world-border);
+  color: var(--world-deep);
+}
+
+#app[data-learner-world] .child-look-link {
+  background: var(--world-paper);
+}
+
+#app[data-learner-world] .child-look-link:hover {
+  background: var(--world-tint);
+}
+
+.world-side-companion {
+  display: none;
+}
+
+.world-companion-portrait {
+  flex: none;
+  display: block;
+  width: 65px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--world-spark);
+}
+
+.world-companion-label {
+  min-width: 0;
+}
+
+.world-companion-label strong, .world-companion-label small {
+  display: block;
+  line-height: 1.2;
+}
+
+.world-companion-label strong {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.world-companion-label small {
+  margin-top: 4px;
+  font-size: 14px;
+  color: inherit;
+}
+
+@media (min-width: 1760px) {
+  #app[data-learner-world] .world-side-companion {
+    position: absolute;
+    top: 125px;
+    right: calc(100% + 4px);
+    display: grid;
+    justify-items: center;
+    gap: 12px;
+    width: clamp(110px, (100vw - 1510px) / 2, 196px);
+    padding: 14px 10px 12px;
+    border: 1px solid #ffffffa3;
+    border-radius: 22px;
+    background: linear-gradient(150deg, var(--world-deep), color-mix(in srgb, var(--world-deep) 78%, transparent));
+    color: white;
+    text-align: center;
+    text-decoration: none;
+  }
+  .world-side-companion .world-companion-portrait {
+    width: min(100%, 111px);
+  }
+  .world-side-companion .world-companion-action {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--world-glint);
+    font-weight: 750;
+    font-size: 13px;
+  }
+  .world-companion-action .icon {
+    width: 15px;
+    height: 15px;
+  }
+  #app[data-learner-world] .world-side-companion:focus-visible {
+    outline-color: white;
+  }
+  .world-side-companion:hover .world-companion-action {
+    text-decoration: underline;
+  }
+}
+
+#app[data-learner-world] .child-footer {
+  justify-content: space-between;
+  min-height: 148px;
+  padding: 18px clamp(17px, 3vw, 32px);
+  border: 1px solid var(--world-border);
+  border-radius: 23px;
+  background: linear-gradient(90deg, var(--world-deep), color-mix(in srgb, var(--world-deep) 44%, transparent) 50%, var(--world-deep)),
+    var(--world-landscape) center 74% / cover no-repeat;
+  color: white;
+}
+
+.world-footer-companion {
+  display: inline-flex;
+  align-items: center;
+  gap: 13px;
+  color: inherit;
+  text-decoration: none;
+}
+
+#app[data-learner-world] .child-footer :is(a, button) {
+  color: white;
+}
+
+#app[data-learner-world] .child-footer .row {
+  gap: 16px;
+}
+
+#app[data-learner-world] .child-footer .row :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  font-weight: 700;
+}
+
+#app[data-learner-world] .child-footer :focus-visible {
+  outline-color: white;
+}
+
+.world-footer-companion:hover strong {
+  text-decoration: underline;
+}
+
+/* Keep learning surfaces readable while changing the shell and controls. */
+#app[data-learner-world] :is(.page-head, .look-intro) {
+  padding: clamp(20px, 3vw, 40px);
+  border: 1px solid var(--world-border);
+  border-radius: 23px;
+  background: linear-gradient(90deg, var(--world-paper) 49%, color-mix(in srgb, var(--world-paper) 78%, transparent) 77%, transparent),
+    var(--world-landscape) right center / cover no-repeat;
+}
+
+#app[data-learner-world] :is(.page-head, .look-intro) h1 {
+  color: var(--world-deep);
+}
+
+#app[data-learner-world] .page-head .eyebrow {
+  color: var(--world-deep);
+}
+
+#app[data-learner-world] .look-intro-art {
+  border: 3px solid white;
+}
+
+#app[data-learner-world] .page-head > div:first-child {
+  --heading-portrait: clamp(45px, 6vw, 80px);
+  position: relative;
+  min-height: var(--heading-portrait);
+  padding-inline-start: calc(var(--heading-portrait) + clamp(12px, 2vw, 22px));
+}
+
+#app[data-learner-world] .page-head > div:first-child::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--heading-portrait);
+  aspect-ratio: 1;
+  border: 3px solid var(--world-spark);
+  border-radius: 50%;
+  background: var(--world-avatar) center / cover no-repeat, var(--world-tint);
+}
+
+#app[data-learner-world] :is(.paper-card, .experience-card, .student-progress, .student-note, .vocab-card, .review-item, .lesson-workspace, .look-save-row, .child-shell .card, .child-shell .stat) {
+  border-color: var(--world-border);
+}
+
+#app[data-learner-world] :is(.vocab-card, .student-progress, .student-note) {
+  background: var(--world-paper);
+}
+
+#app[data-learner-world] .student-progress-stat {
+  background: var(--world-tint);
+}
+
+#app[data-learner-world] .student-stat-icon {
+  background: var(--world-spark);
+  color: var(--world-deep);
+}
+
+#app[data-learner-world] .student-section-heading {
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--world-paper);
+}
+
+#app[data-learner-world] .subject-card-count {
+  color: var(--world-deep);
+}
+
+#app[data-learner-world] :is(.pill-tabs, .look-save-row, .look-option:has(input:checked)) {
+  background: var(--world-paper);
+}
+
+#app[data-learner-world] .pill-tabs {
+  padding: 8px;
+  border: 1px solid var(--world-border);
+  border-radius: 13px;
+}
+
+#app[data-learner-world] .pill-tabs a.active {
+  background: var(--world-deep);
+  border-color: var(--world-deep);
+  color: white;
+}
+
+#app[data-learner-world] .result-hero {
+  background: linear-gradient(90deg, var(--world-paper) 22%, var(--world-tint) 75%, transparent), var(--world-landscape) right center / cover;
+  border: 1px solid var(--world-border);
+}
+
+#app[data-learner-world] .attempt-shell {
+  padding-top: 18px;
+}
+
+#app[data-learner-world] .attempt-header {
+  padding: 13px 18px;
+  border: 1px solid var(--world-border);
+  border-radius: 19px;
+  background: linear-gradient(90deg, var(--world-paper) 52%, var(--world-tint) 80%, transparent), var(--world-landscape) right center / cover;
+}
+
+.attempt-world-companion {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--world-deep);
+}
+
+.attempt-world-companion .world-companion-portrait {
+  width: 45px;
+}
+
+.attempt-world-companion .world-companion-label strong {
+  font-size: 15px;
+}
+
+.attempt-world-companion .world-companion-label small {
+  font-size: 13px;
+}
+
+#app[data-learner-world] .question-card {
+  border-color: var(--world-border);
+}
+
+#app[data-learner-world] .answer-option {
+  background: var(--world-paper);
+  border-color: var(--world-border);
+}
+
+#app[data-learner-world] .answer-option:hover,
+#app[data-learner-world] .answer-option:has(input:checked) {
+  border-color: var(--world-accent);
+}
+
+#app[data-learner-world] .answer-option:has(input:checked) {
+  background: var(--world-tint);
+}
+
+#app[data-learner-world] .answer-option:focus-within {
+  outline-color: var(--world-deep);
+}
+
+#app[data-learner-world] .answer-option:has(input:checked) .answer-letter {
+  background: var(--world-deep);
+  border-color: var(--world-deep);
+}
+
+#modal-root[data-learner-world] dialog {
+  border-color: var(--world-border);
+}
+
+#modal-root[data-learner-world] .modal-head {
+  background: linear-gradient(90deg, var(--world-paper) 60%, color-mix(in srgb, var(--world-paper) 65%, transparent)),
+    var(--world-landscape) center / cover;
+  color: var(--world-deep);
+}
+
+#modal-root[data-learner-world] :focus-visible {
+  outline-color: var(--world-deep);
+}
+
+/* Reading preferences apply to the scenery as well as the activity. */
+#app[data-learner-world]:has(.attempt-shell)::after,
+.reduce-motion #app[data-learner-world]::after {
+  animation: none;
+}
+
+.contrast-high #app[data-learner-world] {
+  --world-paper: white;
+  --world-border: #35465f;
+  background: white;
+}
+
+.contrast-high #app[data-learner-world]::before,
+.contrast-high #app[data-learner-world]::after {
+  display: none;
+}
+
+.contrast-high #app[data-learner-world] :is(.page-head, .look-intro, .result-hero, .attempt-header) {
+  background: white;
+}
+
+.contrast-high #app[data-learner-world] .world-companion-label small {
+  color: inherit;
+}
+
+.contrast-high #modal-root[data-learner-world] .modal-head {
+  background: white;
+}
+
+@media (max-width: 1100px) {
+  #app[data-learner-world] {
+    --world-veil-start: 18%;
+    --world-veil-end: 82%;
+    --world-horizon-shade: none;
+  }
+}
+
+@media (max-width: 760px) {
+  #app[data-learner-world] .child-shell {
+    padding-bottom: calc(105px + env(safe-area-inset-bottom));
+  }
+  #app[data-learner-world] .child-nav {
+    border-color: var(--world-border);
+  }
+  #app[data-learner-world] :is(.page-head, .look-intro) {
+    background: linear-gradient(90deg, var(--world-paper) 62%, color-mix(in srgb, var(--world-paper) 88%, transparent)),
+      var(--world-landscape) right center / cover no-repeat;
+  }
+  #app[data-learner-world] .child-footer {
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 0;
+    margin-top: 24px;
+  }
+  .world-footer-companion {
+    align-self: flex-start;
+  }
+  .world-companion-portrait {
+    width: 54px;
+  }
+  .attempt-world-companion .world-companion-label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app[data-learner-world]::after {
+    animation: none;
+  }
+}
+
+@media print {
+  #app[data-learner-world]::before, #app[data-learner-world]::after, .world-side-companion, .world-background-video {
+    display: none;
+  }
+}

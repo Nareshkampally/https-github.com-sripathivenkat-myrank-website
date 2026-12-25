@@ -1,0 +1,21 @@
+{
+  "name": "learnly-myrank-connected",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "MyRank learning website, local preview and Supabase backend",
+  "scripts": {
+    "dev": "node scripts/preview.mjs",
+    "start": "node scripts/dev.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:db": "node supabase/tests/compile.mjs",
+    "build": "node scripts/build.mjs",
+    "dev:live": "node scripts/dev.mjs",
+    "model:train": "node scripts/train-response-model.mjs",
+    "model:verify": "node scripts/verify-response-model.mjs",
+    "verify": "npm test && npm run test:db && npm run build && node scripts/check-build.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.14"
+  }
+}
