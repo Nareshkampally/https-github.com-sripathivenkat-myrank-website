@@ -184,8 +184,8 @@ test('overview requests only the selected child and escapes saved content in lab
       };
     }
   }, b, l);
-  assert.deepEqual(calls.map(([name]) => name).sort(), ['get_learning_evidence', 'get_progress']);
-  assert.ok(calls.every(([, args]) => args.p_learner_id === 'ava'));
+  assert.deepEqual(calls.map(([name]) => name).sort(), ['get_learner_ai_summary', 'get_learning_evidence', 'get_progress', 'list_adult_notifications']);
+  assert.ok(calls.filter(([name]) => name !== 'list_adult_notifications').every(([, args]) => args.p_learner_id === 'ava'));
   assert.doesNotMatch(html, /<script>|<img|<svg onload/);
   assert.match(html, /&lt;script&gt;unsafe/);
   assert.match(html, /&lt;svg onload/);

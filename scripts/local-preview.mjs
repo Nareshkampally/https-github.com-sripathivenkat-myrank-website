@@ -261,7 +261,7 @@ export async function createLocalPreview({
     const count = counters.get(bucket) || 0;
     counters.clear();
     counters.set(bucket, count + 1);
-    if (count > 600) {
+    if (count > 2000) {
       json(res, 429, {
         message: 'Please wait a moment before making more preview requests.'
       });

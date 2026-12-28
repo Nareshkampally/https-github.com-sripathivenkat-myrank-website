@@ -3,6 +3,8 @@ const SESSION_KEY = window.MYRANK_CONFIG?.previewMode ? 'myrank.preview.auth.v1.
 const CHILD_KEY = window.MYRANK_CONFIG?.previewMode ? 'myrank.preview.child.v1.' + (window.MYRANK_CONFIG.previewSessionId || 'default') : 'myrank.child.v2';
 const config = window.MYRANK_CONFIG || window.APP_CONFIG || {};
 export const settings = {
+  environment: config.environment || 'setup',
+  sampleContent: config.sampleContent === true,
   learningPilotEnabled: config.learningPilotEnabled === true || config.previewMode === true,
   learningTelemetryEnabled: config.learningTelemetryEnabled === true || config.previewMode === true,
   tutorsEnabled: config.tutorsEnabled === true || config.previewMode === true,
@@ -13,6 +15,19 @@ export const settings = {
   aiUrl: config.aiUrl || '',
   supportEmail: config.supportEmail || ''
 };
+export function validateProductionConfig(cfg = settings) {
+  if (cfg.environment !== 'production') return { ok: true };
+  if (cfg.previewMode) return { ok: false, error: 'Production configuration cannot enable previewMode.' };
+  if (cfg.sampleContent) return { ok: false, error: 'Production configuration cannot enable sampleContent.' };
+  if (!cfg.url || !cfg.key) return { ok: false, error: 'Production Supabase URL and publishable key are required.' };
+  return { ok: true };
+}
+const prodCheck = validateProductionConfig(settings);
+if (!prodCheck.ok) {
+  settings.url = '';
+  settings.key = '';
+  settings.configError = prodCheck.error;
+}
 function read(key) {
   try {
     return JSON.parse(sessionStorage.getItem(key) || 'null');

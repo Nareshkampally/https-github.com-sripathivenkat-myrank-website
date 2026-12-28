@@ -1184,3 +1184,151 @@
 .text-large .method-svg text {
   font-size: 25px;
 }
+
+/* Phase 2: Digital Book Library & Interactive Reader (light mode) */
+.book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.book-card { display: flex; flex-direction: column; justify-content: space-between; }
+.book-cover-thumb { width: 100%; aspect-ratio: 380 / 500; object-fit: cover; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; }
+.book-cover-mini { width: 88px; height: 116px; object-fit: cover; border-radius: 8px; border: 1px solid #e2e8f0; flex-shrink: 0; }
+.progress-track { width: 100%; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.progress-fill { height: 100%; background: #2563eb; border-radius: 999px; }
+.reader-layout { display: grid; grid-template-columns: 260px 1fr; gap: 1.25rem; align-items: start; }
+.reader-toc-list { list-style: none; padding-left: 0; margin: 0.35rem 0 0.75rem; display: grid; gap: 0.25rem; }
+.reader-toc-list a { display: block; padding: 0.3rem 0.5rem; border-radius: 6px; text-decoration: none; color: inherit; }
+.reader-toc-list a.active { background: #eff6ff; color: #1d4ed8; font-weight: 600; }
+.reader-blocks { display: grid; gap: 1.1rem; max-width: 68ch; line-height: 1.7; font-size: 1.03rem; }
+.reader-callout { padding: 1.05rem 1.15rem; border-radius: 12px; border: 1px solid #e2e8f0; background: #f8fafc; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
+.reader-diagram { background: #ffffff; border-color: #bfdbfe; }
+.reader-tip { background: #ecfdf5; border-color: #a7f3d0; }
+.reader-warning { background: #fffbeb; border-color: #fde68a; }
+.reader-example { background: #eff6ff; border-color: #bfdbfe; }
+.reader-formula code { display: block; margin-top: 0.4rem; font-size: 1.05em; }
+@media (max-width: 840px) { .reader-layout { grid-template-columns: 1fr; } }
+
+/* Phase 3: Student Learning Journey & Weekly Planner (light mode) */
+.journey-step-current { border: 2px solid #2563eb; background: #f8faff; }
+.planner-day-select { padding: 0.4rem 0.6rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; }
+
+/* Phase 4: Math notation, diagrams & advanced question inputs */
+.math-expr { font-family: Georgia, serif; }
+.math-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 0.15em; font-size: 0.9em; line-height: 1.1; }
+.math-num { border-bottom: 1.5px solid currentColor; padding: 0 0.2em; }
+.math-den { padding: 0 0.2em; }
+.q-diagram-svg { max-width: 100%; height: auto; display: block; }
+.q-text-input, .q-order-input { padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; background: #ffffff; color: #0f172a; }
+
+/* Phase 8: Mobile UX & touch-target safeguards (light mode only) */
+@media (max-width: 720px) {
+  .button, .tag, select, input[type="text"], input[type="search"], input[type="number"], input[type="date"] { min-height: 44px; }
+  .data-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .card, main { max-width: 100%; overflow-x: hidden; }
+}
+
+/* Phase 16: Consolidated Design System, Responsive & WCAG 2.2 AA Polish (light mode only) */
+:root {
+  --muted: #475569;
+  --mr-surface: #ffffff;
+  --mr-surface-alt: #f8fafc;
+  --mr-border: #dce2ec;
+  --mr-accent: #2356d8;
+  --mr-accent-hover: #173fa7;
+  --mr-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --mr-radius-md: 12px;
+}
+
+html, body {
+  overflow-x: clip;
+  background: var(--cream, #f4f6fa);
+  color: var(--ink, #17243b);
+}
+
+:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.card {
+  border-radius: var(--mr-radius-md);
+  box-shadow: var(--mr-shadow-sm);
+}
+
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.pill-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill-tabs a, .pill-tabs button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+}
+
+@media (max-width: 760px) {
+  .grid2, .grid4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pill-tabs a, .pill-tabs button, .text-button, .icon-button {
+    min-height: 44px;
+  }
+  .page-head > .row {
+    width: 100%;
+  }
+  .adult-mobile-nav, .child-nav {
+    display: flex !important;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 6px 10px;
+  }
+  .adult-mobile-nav a, .child-nav a {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    min-width: 84px !important;
+    max-width: none !important;
+    white-space: nowrap !important;
+    padding: 6px 10px !important;
+  }
+}
+
+@media print {
+  .no-print,
+  .adult-mobile-nav,
+  .child-nav,
+  .overview-learner-switch,
+  .overview-short-actions,
+  .overview-more,
+  .sidebar,
+  header,
+  footer,
+  button {
+    display: none !important;
+  }
+  body,
+  .parent-report-sheet {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: none !important;
+  }
+  .parent-report-sheet table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11pt;
+  }
+  .parent-report-sheet th,
+  .parent-report-sheet td {
+    border: 1px solid #cbd5e1;
+    padding: 6px 8px;
+    text-align: left;
+  }
+}

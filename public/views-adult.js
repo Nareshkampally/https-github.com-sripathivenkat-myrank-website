@@ -2,15 +2,22 @@ import { reviewOffline as verifyOffline } from './offline-review.js';
 import { modelManagement, recordContext, reviewProcess, pilotParticipation } from './learning-admin.js';
 import { learningReport } from './learning-reports.js';
 import { staffOverview } from './staff-overview.js';
-import { parentOverview } from './parent-overview.js';
+import { parentOverview, openParentReportModal } from './parent-overview.js';
 import { mountOverviewLayout } from './overview-layout.js';
 import { schoolReadinessView } from './school-plans.js';
+import { curriculumAdminView } from './curriculum-admin.js';
+import { booksAdminView } from './books-admin.js';
+import { schoolDiscoveryView, schoolProfileView, schoolComparisonView, schoolApplicationsView, parentSupportView, adminSchoolsView } from './school-intelligence.js';
+import { examIntelligenceView } from './exam-intelligence.js';
+import { opsDashboardView } from './ops-dashboard.js';
+import { tutorDashboardView, tutorLearnerProfileView } from './tutor-workspace.js';
+import { renderPlanComparison, renderParentSubscriptionCard, renderAdminCommercialPanel } from './membership-ui.js';
 import { esc, icon, logo, avatar, date, notice, empty, modal, toast, field, errorOutput, formError, busy, subjectInfo } from './ui.js';
-const nav = [['home', 'home', 'Overview'], ['progress', 'progress', 'Learning reports'], ['schools', 'book', 'School readiness'], ['assignments', 'book', 'Learning plan'], ['printing', 'print', 'Printable papers'], ['access', 'shield', 'People & access']];
+const nav = [['home', 'home', 'Overview'], ['progress', 'progress', 'Learning reports'], ['schools', 'book', 'School readiness'], ['discovery', 'book', 'School discovery'], ['compare', 'book', 'Compare'], ['applications', 'edit', 'Applications'], ['assignments', 'book', 'Learning plan'], ['membership', 'shield', 'Membership'], ['support', 'heart', 'Support & settings'], ['printing', 'print', 'Printable papers'], ['access', 'shield', 'People & access']];
 export function adultShell(ctx, content, active = 'home') {
   const profile = ctx.state.boot?.profile || {},
     role = profile.role || 'parent';
-  const entries = role === 'admin' ? [['home', 'home', 'Platform overview'], ['editorial', 'edit', 'Question studio'], ['admin', 'users', 'Accounts & records'], ['models', 'progress', 'Learning model'], ['printing', 'print', 'Print workspace']] : role === 'editor' ? [['home', 'home', 'Editorial desk'], ['editorial', 'edit', 'Question studio'], ['printing', 'print', 'Print workspace']] : nav.filter(item => role === 'parent' || item[0] !== 'schools').map(item => item[0] === 'home' && role === 'tutor' ? ['home', 'home', 'Teaching desk'] : item[0] === 'progress' && role === 'tutor' ? ['progress', 'progress', 'Learner reports'] : item);
+  const entries = role === 'admin' ? [['home', 'home', 'Platform overview'], ['curriculum', 'book', 'Curriculum'], ['books', 'book', 'Books'], ['schools-admin', 'book', 'Schools admin'], ['exam-intel', 'progress', 'Exam intelligence'], ['membership', 'shield', 'Commercial'], ['ops', 'shield', 'Operations'], ['editorial', 'edit', 'Question studio'], ['admin', 'users', 'Accounts & records'], ['models', 'progress', 'Learning model'], ['printing', 'print', 'Print workspace']] : role === 'editor' ? [['home', 'home', 'Editorial desk'], ['curriculum', 'book', 'Curriculum'], ['books', 'book', 'Books'], ['schools-admin', 'book', 'Schools admin'], ['exam-intel', 'progress', 'Exam intelligence'], ['editorial', 'edit', 'Question studio'], ['printing', 'print', 'Print workspace']] : nav.filter(item => role === 'parent' || !['schools', 'discovery', 'compare', 'applications', 'membership'].includes(item[0])).map(item => item[0] === 'home' && role === 'tutor' ? ['home', 'home', 'Teaching desk'] : item[0] === 'progress' && role === 'tutor' ? ['progress', 'progress', 'Learner reports'] : item);
   const workspace = {
     parent: 'Parent workspace',
     tutor: 'Tutor workspace',
@@ -152,6 +159,7 @@ export async function adultView(ctx, route) {
     title,
     actions = {
       'add-learner': () => ctx.navigate('auth/onboarding?role=parent&step=learner'),
+      'download-report': button => openParentReportModal(ctx, button.dataset.id || learner?.id),
       'encouragement': button => encouragement(ctx, button.dataset.id),
       'assign': button => assign(ctx, button.dataset.id || learner?.id, button.dataset.subject, button.dataset.paper, button.dataset.skill),
       'invite': button => invite(ctx, button.dataset.id || learner?.id),
@@ -173,9 +181,17 @@ export async function adultView(ctx, route) {
       }
     },
     mount;
-  if (page === 'home' && ['admin', 'editor', 'tutor'].includes(b.profile?.role)) {
-    title = b.profile.role === 'tutor' ? 'Teaching desk' : 'Platform overview';
+  if (page === 'home' && b.profile?.role === 'tutor') {
+    title = 'Teaching desk';
+    content = await tutorDashboardView(ctx);
+  } else if (page === 'home' && ['admin', 'editor'].includes(b.profile?.role)) {
+    title = 'Platform overview';
     content = await staffOverview(ctx, b);
+  } else if (page === 'tutor-learner') {
+    const view = await tutorLearnerProfileView(ctx, learner?.id || query.get('learner'));
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
   } else if (page === 'home' && learner) {
     title = 'Family overview';
     content = await parentOverview(ctx, b, learner);
@@ -184,6 +200,32 @@ export async function adultView(ctx, route) {
     title = 'Your family’s learning space';
     const total = learners.reduce((s, l) => s + (l.stats?.completed_attempts || 0), 0);
     content = `<div class="page-head"><div><span class="eyebrow">A clear view. A little reassurance.</span><h1 class="mt">Good to see you, ${esc((b.profile?.display_name || 'there').split(' ')[0])}.</h1><p>A thoughtful space to support each learner, one manageable step at a time.</p></div>${b.profile?.role !== 'tutor' ? `<button class="button" data-action="add-learner">${icon('plus')}Add a learner</button>` : ''}</div>${!learners.length ? empty('Their story starts with a name', 'Set up a child profile and sign-in, then let your child choose their avatar and world.', `<button class="button mt" data-action="add-learner">Add your first learner ${icon('arrow')}</button>`) : `<section class="grid2 mb">${learners.map(l => `<article class="card learner-card"><div class="learner-head">${avatar(l.avatar, 'big')}<div><h3>${esc(l.display_name)}</h3><p>Year ${esc(l.year_group)} · private learning space</p></div></div><div class="stats-grid"><div class="stat"><strong>${esc(l.stats?.completed_attempts || 0)}</strong><span>activities finished</span></div><div class="stat"><strong>${esc(l.stats?.learning_days || 0)}</strong><span>learning days</span></div><div class="stat"><strong>${esc(l.stats?.xp || 0)} ✦</strong><span>activity points</span></div></div><div class="card-actions">${b.profile?.role !== 'tutor' ? `<button class="button" data-action="open-learner" data-id="${esc(l.id)}">Open their space ${icon('arrow')}</button>` : ''}<a class="button secondary" href="#adult/progress?learner=${esc(l.id)}">View progress</a></div><div class="row between wrap mt"><button class="text-button small" data-action="encouragement" data-id="${esc(l.id)}">${icon('heart')}A little encouragement</button><button class="text-button small" data-action="assign" data-id="${esc(l.id)}">Assign an activity</button></div></article>`).join('')}</section>`}<div class="grid2 mt"><section class="card"><div class="card-title"><h2>Recent learning</h2><a class="small" href="#adult/progress">See progress</a></div>${b.recent_attempts?.length ? activityRows(b.recent_attempts.slice(0, 5), learners) : empty('Room for their first discovery', 'Finished activities and saved results will appear here.')}</section><section class="card mint"><span class="eyebrow">A gentle reminder</span><h2 class="mt">Support the effort.<br>Leave room for curiosity.</h2><p class="mt small">A raw score is one piece of evidence. Look at the questions, the mode, and whether help was used before deciding what comes next.</p><hr class="divider"><p class="small">${total ? 'You can revisit the exact questions and answers behind every result.' : 'Start small: one short activity, then a conversation about what felt interesting.'}</p><a class="button secondary mt" href="#adult/help">How MyRank supports learning ${icon('arrow')}</a></section></div>`;
+  } else if (page === 'membership') {
+    if (!['parent', 'admin'].includes(b.profile?.role)) throw new Error('Membership and billing are available only to parents and administrators.');
+    title = b.profile?.role === 'admin' ? 'Commercial platform' : 'Membership & Plans';
+    const [plans, mySub, adminDash] = await Promise.all([
+      ctx.rpc('list_subscription_plans', {}).catch(() => []),
+      ctx.rpc('get_my_subscription', {}).catch(() => null),
+      b.profile?.role === 'admin' ? ctx.rpc('admin_get_commercial_dashboard', {}).catch(() => null) : Promise.resolve(null)
+    ]);
+    content = `<div class="page-head"><div><span class="eyebrow">MyRank Commercial Platform</span><h1 class="mt">${b.profile?.role === 'admin' ? 'Commercial & Subscriptions' : 'Membership & Plans'}</h1><p class="small">Starter 7-day trial, Premium and Family plans. Live payment processing is disabled.</p></div></div>
+      ${adminDash ? renderAdminCommercialPanel(adminDash) : ''}
+      ${mySub ? `<div class="mt">${renderParentSubscriptionCard(mySub)}</div>
+        <div class="row wrap mt">
+          <button class="button secondary small" type="button" data-action="sub-start-trial">Start / check 7-day trial</button>
+          <button class="button secondary small" type="button" data-action="sub-cancel">Request end-of-period cancellation</button>
+        </div>` : ''}
+      <div class="mt">${renderPlanComparison(plans || [], mySub?.plan?.id || 'starter')}</div>`;
+    actions['sub-start-trial'] = async () => {
+      await ctx.rpc('manage_my_subscription', { p_action: 'start_trial' });
+      toast('7-day Starter trial confirmed.');
+      await ctx.refresh();
+    };
+    actions['sub-cancel'] = async () => {
+      await ctx.rpc('manage_my_subscription', { p_action: 'cancel' });
+      toast('Cancellation scheduled. Access stays active through the paid-through date.');
+      await ctx.refresh();
+    };
   } else if (page === 'models') {
     if (b.profile?.role !== 'admin') throw new Error('Administrator access required.');
     title = 'Learning model';
@@ -231,7 +273,42 @@ export async function adultView(ctx, route) {
     }
   } else if (page === 'assignments') {
     title = 'Activities and tasks';
-    content = `<div class="page-head"><div><span class="eyebrow">A manageable next step</span><h1 class="mt">Learning plan</h1><p>Choose a focused activity and leave space to reflect afterwards.</p></div>${learner ? '<button class="button" data-action="assign">Assign an activity ' + icon('plus') + '</button>' : ''}</div><section class="card mb"><h2 class="mb">Assigned activities</h2>${b.assignments?.length ? `<div class="data-table-wrap"><table><thead><tr><th>Learner</th><th>Activity</th><th>Due</th><th>Note</th><th>Status</th></tr></thead><tbody>${b.assignments.map(a => `<tr><td>${esc(learners.find(l => l.id === a.learner_id)?.display_name || a.learner_name || 'Learner')}</td><td>${esc(a.paper_title || b.papers.find(p => p.id === a.paper_id)?.title || 'Activity')}</td><td>${a.due_date ? date(a.due_date) : 'At their own pace'}</td><td>${esc(a.note)}</td><td><span class="tag ${a.completed_at ? 'green' : 'amber'}">${a.completed_at ? 'Completed' : 'Assigned'}</span></td></tr>`).join('')}</tbody></table></div>` : empty('One clear activity is plenty', 'Assign a short activity when your learner is ready.')}</section><h2 class="mb">Available activities</h2><div class="grid2">${(b.papers || []).map(p => `<article class="card activity-choice-card"><span class="tag">${esc(p.subject)}</span><h3 class="mt">${esc(p.title)}</h3><p class="small mt">${esc(p.question_count)} questions · ${esc(p.description || 'Practice at a comfortable pace, or choose the agreed timed mode.')}</p><button class="button secondary small mt" data-action="assign">Choose for a learner ${icon('arrow')}</button></article>`).join('')}</div>`;
+    const [bookProgress, weeklyPlan, hwList, aiSummary] = learner ? await Promise.all([
+      ctx.rpc('get_learner_book_progress', { p_learner_id: learner.id }).catch(() => null),
+      ctx.rpc('get_weekly_learning_plan', { p_week_number: 1, p_learner_id: learner.id }).catch(() => null),
+      ctx.rpc('list_learner_homework', { p_learner_id: learner.id }).catch(() => []),
+      ctx.rpc('get_learner_ai_summary', { p_learner_id: learner.id }).catch(() => null)
+    ]) : [null, null, [], null];
+    const assignedBooks = bookProgress?.assigned_reading || [];
+    const completedLessons = bookProgress?.completed_lessons || [];
+    const availableBooks = bookProgress?.books || [];
+    const planItems = weeklyPlan?.items || [];
+    const planDone = planItems.filter(i => i.status === 'completed').length;
+    content = `<div class="page-head"><div><span class="eyebrow">A manageable next step</span><h1 class="mt">Learning plan</h1><p>Choose a focused activity, curriculum homework or textbook reading and leave space to reflect afterwards.</p></div><div class="row wrap">${learner ? '<button class="button" data-action="assign">Assign an activity ' + icon('plus') + '</button>' : ''}${learner && availableBooks.length ? '<button class="button secondary" data-action="assign-reading">Assign reading ' + icon('book') + '</button>' : ''}</div></div>${aiSummary ? `<section class="card mb"><h2 class="mb">AI Tutor & adaptive summary</h2><p class="small muted">Tutor sessions: ${aiSummary.total_sessions} · Recommendations: ${(aiSummary.recommendations || []).length} · Study plans: ${(aiSummary.study_plans || []).length}. Private conversation transcripts remain private to the learner.</p></section>` : ''}<section class="card mb"><h2 class="mb">Weekly curriculum plan & homework</h2><p class="small muted mb">Week 1 objectives completed: ${planDone} / ${planItems.length} · Completed textbook lessons: ${completedLessons.length} · Homework items: ${hwList.length}</p>${hwList.length ? `<div class="stack mb">${hwList.map(hw => `<div class="activity-row"><span class="tag ${subjectInfo(hw.subject).color}">${esc(hw.subject)}</span><div class="activity-info"><strong>${esc(hw.title)}</strong><p class="small muted">Week ${hw.week_number} · ${esc(hw.status)}</p></div>${hw.status === 'submitted' ? `<button class="button secondary" type="button" data-action="review-hw" data-id="${esc(hw.id)}">Mark reviewed</button>` : ''}</div>`).join('')}</div>` : ''}${assignedBooks.length ? `<div class="stack">${assignedBooks.map(ar => `<div class="activity-row"><span class="tag">${esc(ar.subject)}</span><div class="activity-info"><strong>${esc(ar.book_title)}</strong></div><span class="tag ${ar.status === 'completed' ? 'green' : 'amber'}">${esc(ar.status)}</span></div>`).join('')}</div>` : '<p class="small muted">No textbook reading assigned yet.</p>'}</section><section class="card mb"><h2 class="mb">Assigned activities</h2>${b.assignments?.length ? `<div class="data-table-wrap"><table><thead><tr><th>Learner</th><th>Activity</th><th>Due</th><th>Note</th><th>Status</th></tr></thead><tbody>${b.assignments.map(a => `<tr><td>${esc(learners.find(l => l.id === a.learner_id)?.display_name || a.learner_name || 'Learner')}</td><td>${esc(a.paper_title || b.papers.find(p => p.id === a.paper_id)?.title || 'Activity')}</td><td>${a.due_date ? date(a.due_date) : 'At their own pace'}</td><td>${esc(a.note)}</td><td><span class="tag ${a.completed_at ? 'green' : 'amber'}">${a.completed_at ? 'Completed' : 'Assigned'}</span></td></tr>`).join('')}</tbody></table></div>` : empty('One clear activity is plenty', 'Assign a short activity when your learner is ready.')}</section><h2 class="mb">Available activities</h2><div class="grid2">${(b.papers || []).map(p => `<article class="card activity-choice-card"><span class="tag">${esc(p.subject)}</span><h3 class="mt">${esc(p.title)}</h3><p class="small mt">${esc(p.question_count)} questions · ${esc(p.description || 'Practice at a comfortable pace, or choose the agreed timed mode.')}</p><button class="button secondary small mt" data-action="assign">Choose for a learner ${icon('arrow')}</button></article>`).join('')}</div>`;
+    actions['review-hw'] = async btn => {
+      await ctx.rpc('review_homework_assignment', { p_homework_id: btn.dataset.id, p_status: 'reviewed' });
+      toast('Homework marked reviewed.');
+      await ctx.refresh();
+    };
+    if (learner && availableBooks.length) {
+      actions['assign-reading'] = () => modal('Assign textbook reading', `<form class="form"><label class="field"><span>Book</span><select name="book_id" required>${availableBooks.map(bk => `<option value="${esc(bk.id)}">${esc(bk.subject)} · Book ${bk.book_number}: ${esc(bk.title)}</option>`).join('')}</select></label>${field('Due date (optional)', 'due_at', 'date')}${errorOutput()}<button class="button" type="submit">Assign reading</button></form>`, (d, close) => {
+        d.querySelector('form').onsubmit = async e => {
+          e.preventDefault();
+          const f = e.target;
+          const fd = new FormData(f);
+          busy(f, true);
+          try {
+            await ctx.rpc('assign_book_reading', { p_learner_id: learner.id, p_book_id: fd.get('book_id'), p_due_at: fd.get('due_at') || null });
+            close();
+            toast('Reading assigned.');
+            await ctx.refresh();
+          } catch (err) {
+            formError(f, ctx.error(err));
+            busy(f, false);
+          }
+        };
+      });
+    }
   } else if (page === 'access') {
     title = 'People and access';
     const access = await ctx.rpc('get_relationships');
@@ -269,6 +346,57 @@ export async function adultView(ctx, route) {
       ...result.actions
     };
     mount = result.mount;
+  } else if (page === 'discovery') {
+    const view = await schoolDiscoveryView(ctx, learner, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+    mount = view.mount;
+  } else if (page === 'school') {
+    const view = await schoolProfileView(ctx, learner, route.split('/')[2]);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'compare') {
+    const view = await schoolComparisonView(ctx, learner);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'applications') {
+    const view = await schoolApplicationsView(ctx, learner);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'support') {
+    const view = await parentSupportView(ctx, learner, query);
+    title = view.title;
+    content = view.content;
+    mount = view.mount;
+  } else if (page === 'ops') {
+    const view = await opsDashboardView(ctx);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'exam-intel') {
+    const view = await examIntelligenceView(ctx, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'schools-admin') {
+    const view = await adminSchoolsView(ctx, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'books') {
+    const view = await booksAdminView(ctx, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'curriculum') {
+    const view = await curriculumAdminView(ctx, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
   } else if (page === 'admin') {
     const result = await adminView(ctx);
     title = result.title;

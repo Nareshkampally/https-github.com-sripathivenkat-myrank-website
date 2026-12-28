@@ -16,7 +16,7 @@ async function inspect(directory = '') {
       continue;
     }
 
-    const allowed = /^(?:demo\/)?(?:[\w-]+\.(?:js|css|html|svg)|art\/[\w/-]+\.webp|fonts\/[\w.-]+\.(?:woff2|txt))$/;
+    const allowed = /^(?:demo\/)?(?:[\w.-]+\.(?:js|css|html|svg|webmanifest)|art\/[\w/-]+\.(?:webp|svg)|fonts\/[\w.-]+\.(?:woff2|txt))$/;
     assert.ok(allowed.test(path) || path === '_headers' || path === 'demo/screens.json',
       'Unexpected file in build: ' + path);
     published.add(path);

@@ -8,9 +8,16 @@ import { appearanceView, worldCompanion } from './learner-appearance.js';
 import { trainingView } from './training.js';
 import { studentDashboard } from './student-dashboard.js';
 import { mountDailyRiddle } from './daily-riddle.js';
+import { booksLibraryView, bookOverviewView, interactiveReaderView } from './books-reader.js';
+import { weeklyPlannerView, objectiveSessionView, homeworkView, revisionCentreView } from './learning-journey.js';
+import { aiTutorView } from './ai-tutor-panel.js';
+import { myLearningView } from './my-learning.js';
+import { examsHubView } from './exams-hub.js';
+import { renderMathText } from './math-render.js';
+import { renderPromptExtras, renderQuestionInput, bindQuestionInput } from './question-renderers.js';
 export function childShell(ctx, content, active = 'home') {
   const learner = ctx.state.boot?.learners?.[0] || ctx.auth.child()?.learner || {};
-  const tabs = [['home', 'home', 'My home'], ['practice', 'book', 'Let’s practise'], ['progress', 'progress', 'My progress']];
+  const tabs = [['home', 'home', 'Dashboard'], ['learning', 'book', 'My Learning'], ['planner', 'clock', 'Planner'], ['books', 'book', 'Library'], ['practice', 'book', 'Practice'], ['homework', 'edit', 'Homework'], ['revision', 'progress', 'Revision'], ['exams', 'edit', 'Exams'], ['tutor', 'heart', 'AI Tutor'], ['progress', 'progress', 'My Progress']];
   return `<div class="child-shell"><header class="child-header">
     ${logo('child/home')}
     <nav class="child-nav" aria-label="Your learning">${tabs.map(([page, symbol, label]) => `<a href="#child/${page}" class="${active === page ? 'active' : ''}" ${active === page ? 'aria-current="page"' : ''}>${icon(symbol)}${label}</a>`).join('')}</nav>
@@ -59,8 +66,19 @@ export async function childView(ctx, route) {
   const targetPapers = suggestedIds.map(id => papers.find(paper => paper.id === id)).filter(Boolean);
   if (page === 'home') {
     title = learner.display_name + "'s home";
-    content = studentDashboard(b, learner, targetPapers[0]);
+    const hub = await ctx.rpc('get_student_learning_hub').catch(() => null);
+    content = studentDashboard(b, learner, targetPapers[0], hub);
     mount = root => mountDailyRiddle(root, ctx.rpc);
+  } else if (page === 'exams') {
+    const view = await examsHubView(ctx);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'learning') {
+    const view = await myLearningView(ctx, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
   } else if (page === 'training') {
     title = 'AI Training';
     ({
@@ -85,17 +103,26 @@ export async function childView(ctx, route) {
     const filtered = papers.filter(p => (!p.kind || p.kind === 'practice') && (!selected || p.subject === selected));
     content = `<div class="page-head"><div><span class="eyebrow">One question at a time</span><h1 class="mt">Let’s practise.</h1><p>Choose something that sparks your curiosity. You can take your time.</p></div></div>${!selected && tracks.length ? `<section class="target-practice mb"><h2>My target-school practice</h2><p class="small">${esc(tracks.map(track => track.route).join(' · '))}</p>${targetPapers.length ? `<div class="practice-grid">${targetPapers.map(p => paperCard(p, learner.id)).join('')}</div>` : '<p class="small">Explore the subject activities below while we prepare more fresh practice.</p>'}</section>` : ''}${learningDestinations()}<nav class="pill-tabs" aria-label="Choose a subject">${subjects.map(s => `<a href="#child/practice${s ? `?subject=${encodeURIComponent(s)}` : ''}" class="${selected === s ? 'active' : ''}">${s ? subjectInfo(s).name : 'All subjects'}</a>`).join('')}</nav>${filtered.length ? `<div class="practice-grid">${filtered.map(p => paperCard(p, learner.id)).join('')}</div>` : empty('A little space to grow', 'Your grown-up is preparing more activities for this subject. Try another subject for now.')}<div class="practice-shortcuts grid2"><a class="card row between" href="#child/vocabulary"><div><h3>Fancy discovering a word?</h3><p class="small">Your word cards are ready whenever you are.</p></div>${icon('arrow')}</a><a class="card row between" href="#child/mistakes"><div><h3>Try a tricky idea again</h3><p class="small">Find your saved questions and helpful explanations.</p></div>${icon('arrow')}</a></div>`;
   } else if (page === 'progress' || page === 'mistakes') {
-    const progress = await ctx.rpc('get_progress', {
-      p_learner_id: learner.id
-    });
+    const [progress, hub, examHistory] = await Promise.all([
+      ctx.rpc('get_progress', { p_learner_id: learner.id }),
+      page === 'progress' ? ctx.rpc('get_student_learning_hub', {}).catch(() => null) : null,
+      page === 'progress' ? ctx.rpc('list_examination_history', {}).catch(() => []) : []
+    ]);
     const st = progress.stats || stats;
+    const lessonsDone = (hub?.subjects || []).reduce((sum, s) => sum + Number(s.completed_lessons || 0), 0);
+    const totalObjs = (hub?.subjects || []).reduce((sum, s) => sum + Number(s.total_objectives || 0), 0);
+    const practiceAttempts = (progress.attempts || []).filter(a => a.status === 'submitted' && a.mode !== 'timed');
+    const examAttempts = Array.isArray(examHistory) ? examHistory.filter(e => e.mode === 'timed') : [];
+    const practicePct = practiceAttempts.length && practiceAttempts.some(a => a.max_score > 0)
+      ? Math.round(practiceAttempts.reduce((s, a) => s + Number(a.raw_score || 0), 0) / Math.max(1, practiceAttempts.reduce((s, a) => s + Number(a.max_score || 0), 0)) * 100) + '%'
+      : 'Not yet recorded';
     title = page === 'mistakes' ? 'My not-yet notebook' : 'My little steps';
     content = `<div class="page-head"><div><span class="eyebrow">Your own learning story</span><h1 class="mt">${page === 'mistakes' ? 'My “not yet” notebook.' : 'Look how far you’ve come.'}</h1><p>${page === 'mistakes' ? 'Tricky questions are a chance to discover something new.' : 'This is your progress, at your pace. Every answer helps us understand what to explore next.'}</p></div></div>`;
     if (page === 'mistakes') {
       const mistakes = progress.mistakes || [];
       content += mistakes.length ? `<div class="stack">${mistakes.map((m, i) => `<article class="review-item"><span class="tag amber">${esc(m.skill || m.subject || 'A tricky idea')}</span><h3>${esc(m.stem)}</h3><div class="answer-review"><div class="answer-box"><small>Your answer</small>${esc(m.answer || 'Not answered')}</div><div class="answer-box correct"><small>An answer to explore</small>${esc(m.correct_answer)}</div></div><p class="explanation">${esc(m.explanation)}</p><a class="button secondary small mt" href="#child/practice?subject=${encodeURIComponent(m.subject || '')}">Explore this subject ${icon('arrow')}</a><p class="small mt">Viewing an explanation is a review step. A fresh independent question helps show what you’ve learned.</p></article>`).join('')}</div>` : empty('No tricky questions here yet', 'Finish an activity and any ideas worth revisiting will appear here.');
     } else {
-      content += `<div class="stats-grid mb"><div class="stat"><strong>${esc(st.completed_attempts || 0)}</strong><span>activities finished</span></div><div class="stat"><strong>${esc(st.learning_days || 0)}</strong><span>learning days</span></div><div class="stat"><strong>${esc(st.xp || 0)} ✦</strong><span>activity points</span></div></div>${st.badges?.length ? `<section class="card mb"><div class="card-title"><h2>Little moments to keep</h2><span class="small muted">Activity milestones</span></div><div class="row wrap">${st.badges.map((badge, i) => `<span class="earned-badge"><span aria-hidden="true">${['🌱', '🔎', '🌟'][i % 3]}</span>${esc(badge)}</span>`).join('')}</div><p class="small mt">${st.streak_days ? `${st.streak_days} learning ${st.streak_days === 1 ? 'day' : 'days'} in a row. ` : ''}Breaks are welcome. Your discoveries stay with you.</p></section>` : ''}<section class="card mb"><div class="card-title"><h2>Things you’ve explored</h2><span class="tag green">Your own pace</span></div>${progress.subjects?.length ? `<div class="activity-list">${progress.subjects.map(s => `<div class="activity-row"><span class="subject-symbol ${subjectInfo(s.subject).color}">${subjectInfo(s.subject).symbol}</span><div class="activity-info"><h3>${subjectInfo(s.subject).name}</h3><p>${esc(s.attempts)} ${s.attempts === 1 ? 'activity' : 'activities'} · most recent ${date(s.last_attempt_at)}</p></div><div class="activity-score">${esc(s.raw_score || 0)} / ${esc(s.max_score || 0)}<small>marks across these activities</small></div></div>`).join('')}</div>` : empty('Your learning story starts here', 'Try your first activity, then come back to see your discoveries.', '<a class="button mt" href="#child/practice">Choose an activity</a>')}<p class="small mt">These are marks from your own activities. They aren’t a national rank or a prediction of an exam result.</p></section><section class="card"><h2 class="mb">Your recent activities</h2>${progress.attempts?.length ? recentRows(progress.attempts) : '<p class="small">Your finished activities will appear here.</p>'}</section><div class="grid2 mt"><a class="card" href="#child/mistakes"><h3>My “not yet” notebook ${icon('arrow')}</h3><p class="small mt">A calmer place to revisit tricky ideas.</p></a><a class="card" href="#child/competition"><h3>Optional friendly challenge ${icon('arrow')}</h3><p class="small mt">Only if you and your grown-up choose to join.</p></a></div>`;
+      content += `<div class="stats-grid mb"><div class="stat"><strong>${esc(st.completed_attempts || 0)}</strong><span>activities finished</span></div><div class="stat"><strong>${esc(lessonsDone)}</strong><span>lessons completed</span></div><div class="stat"><strong>${esc(totalObjs)}</strong><span>curriculum objectives</span></div><div class="stat"><strong>${esc(st.learning_days || 0)}</strong><span>learning days</span></div><div class="stat"><strong>${esc(practicePct)}</strong><span>practice accuracy</span></div><div class="stat"><strong>${esc(examAttempts.length)}</strong><span>timed exams completed</span></div></div>${st.badges?.length ? `<section class="card mb"><div class="card-title"><h2>Little moments to keep</h2><span class="small muted">Effort &amp; consistency milestones</span></div><div class="row wrap">${st.badges.map((badge, i) => `<span class="earned-badge"><span aria-hidden="true">${['🌱', '🔎', '🌟'][i % 3]}</span>${esc(badge)}</span>`).join('')}</div><p class="small mt">${st.streak_days ? `${st.streak_days} learning ${st.streak_days === 1 ? 'day' : 'days'} in a row. ` : ''}Breaks are welcome. Your discoveries stay with you.</p></section>` : ''}<section class="card mb"><div class="card-title"><h2>Things you’ve explored</h2><span class="tag green">Your own pace</span></div>${progress.subjects?.length ? `<div class="activity-list">${progress.subjects.map(s => `<div class="activity-row"><span class="subject-symbol ${subjectInfo(s.subject).color}">${subjectInfo(s.subject).symbol}</span><div class="activity-info"><h3>${subjectInfo(s.subject).name}</h3><p>${esc(s.attempts)} ${s.attempts === 1 ? 'activity' : 'activities'} · most recent ${date(s.last_attempt_at)}</p></div><div class="activity-score">${esc(s.raw_score || 0)} / ${esc(s.max_score || 0)}<small>marks across these activities</small></div></div>`).join('')}</div>` : empty('Your learning story starts here', 'Try your first activity, then come back to see your discoveries.', '<a class="button mt" href="#child/practice">Choose an activity</a>')}<p class="small mt">Practice accuracy and timed examination results are shown separately so you can build confidence calmly without rushing.</p></section><section class="card"><h2 class="mb">Your recent activities</h2>${progress.attempts?.length ? recentRows(progress.attempts) : '<p class="small">Your finished activities will appear here.</p>'}</section><div class="grid2 mt"><a class="card" href="#child/revision"><h3>Revision centre ${icon('arrow')}</h3><p class="small mt">Practise topics needing attention with recommended activities.</p></a><a class="card" href="#child/mistakes"><h3>My “not yet” notebook ${icon('arrow')}</h3><p class="small mt">A calmer place to revisit tricky ideas.</p></a></div>`;
     }
   } else if (page === 'vocabulary') {
     title = 'My word cards';
@@ -120,6 +147,53 @@ export async function childView(ctx, route) {
       ctx.state.boot = null;
       ctx.navigate(`child/vocabulary?word=${(idx + 1) % words.length}`);
     };
+  } else if (page === 'tutor') {
+    const view = await aiTutorView(ctx, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+    mount = view.mount;
+  } else if (page === 'planner') {
+    const view = await weeklyPlannerView(ctx, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+    mount = view.mount;
+  } else if (page === 'journey') {
+    const objectiveId = route.split('/')[2];
+    const view = objectiveId
+      ? await objectiveSessionView(ctx, objectiveId)
+      : await weeklyPlannerView(ctx, new URLSearchParams('week=1'));
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+    if (view.mount) mount = view.mount;
+  } else if (page === 'homework') {
+    const view = await homeworkView(ctx);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'revision') {
+    const view = await revisionCentreView(ctx, learner);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'books') {
+    const view = await booksLibraryView(ctx, query);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'book') {
+    const view = await bookOverviewView(ctx, route.split('/')[2]);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+  } else if (page === 'reader') {
+    const view = await interactiveReaderView(ctx, route.split('/')[2]);
+    title = view.title;
+    content = view.content;
+    Object.assign(actions, view.actions || {});
+    mount = view.mount;
   } else if (page === 'competition') {
     title = 'Friendly challenge';
     const result = await ctx.rpc('get_leaderboard', {
@@ -134,7 +208,7 @@ export async function childView(ctx, route) {
   actions['choose-paper'] = button => preflight(ctx, button.dataset.id, learner.id);
   return {
     title,
-    html: childShell(ctx, content, ['home', 'appearance', 'training'].includes(page) ? page : ['progress', 'mistakes', 'competition'].includes(page) ? 'progress' : 'practice'),
+    html: childShell(ctx, content, ['home', 'learning', 'appearance', 'training', 'planner', 'homework', 'tutor', 'revision'].includes(page) ? page : page === 'journey' ? 'learning' : ['books', 'book', 'reader'].includes(page) ? 'books' : ['progress', 'mistakes', 'competition', 'exams'].includes(page) ? 'progress' : 'practice'),
     actions,
     mount
   };
@@ -367,18 +441,18 @@ export async function attemptView(ctx, id) {
     const q = questions[current];
     const r = responses.get(q.id);
     const answered = [...responses.values()].filter(r => r.answer).length;
-    return `${activeSection ? `<section class="mock-section-head"><span class="tag blue">Section ${activeSection.section_index} of ${sections.length}</span><strong>${esc(activeSection.title)}</strong><span class="small">Closed sections cannot be reopened.</span></section>` : ''}<section id="deadline-actions" class="notice warning mb" hidden><p>The time for this activity has ended. You can finish using the answers already accepted by the server.</p><button class="button mt" data-action="submit-saved">Finish with saved answers</button></section><div class="question-progress"><span>Question ${current + 1} of ${questions.length}</span><progress class="question-progress-bar" max="${questions.length}" value="${current + 1}" aria-label="Question progress"></progress><span>${answered} answered</span></div><section class="question-card" aria-labelledby="question-stem"><div class="row between"><span class="question-subject">${esc(q.subject)} · ${esc(q.skill || 'A little thinking')}</span>${flagged.has(q.id) ? '<span class="tag amber">Come back to this</span>' : ''}</div><h1 class="stem" id="question-stem">${esc(q.stem)}</h1><fieldset class="answers" aria-label="Choose your answer"><legend class="sr-only">Choose one answer</legend>${(q.options || []).map(o => `<label class="answer-option"><input type="radio" name="answer" value="${esc(o.id)}" ${r?.answer === o.id ? 'checked' : ''}><span class="answer-letter" aria-hidden="true">${esc(o.id)}</span><span class="answer-text">${esc(o.text)}</span></label>`).join('')}</fieldset><div class="question-tools"><button class="text-button" data-action="flag-question">${icon('flag')}${flagged.has(q.id) ? 'Unflag this question' : 'Come back to this one'}</button><div class="save-status ${r?.dirty ? 'error' : ''}" id="save-status" aria-live="polite">${icon(r?.dirty ? 'help' : 'check')}<span>${esc(r?.dirty ? 'Not saved yet. Keep this tab open and retry.' : saveLabel)}</span></div><button class="text-button" data-action="retry-answer" id="retry-answer" ${!r?.dirty ? 'hidden' : ''}>Retry saving</button><button class="text-button" data-action="reload-answers" id="reload-answers" hidden>Reload saved answers</button></div></section><div class="attempt-controls"><button class="button secondary" data-action="previous-question" ${current === bounds().first ? 'disabled' : ''}>${icon('back')}Back</button><button class="button ghost" data-action="scratchpad">${icon('edit')}Scratchpad</button>${current === bounds().last ? `<button class="button" data-action="finish-attempt">${activeSection && activeSection.section_index < sections.length ? 'Finish section' : 'Finish & reflect'} ${icon('check')}</button>` : `<button class="button" data-action="next-question">Next question ${icon('arrow')}</button>`}</div>${showScratch ? `<section class="scratchpad"><label class="field"><span>Room for a little thinking</span><textarea id="scratchpad" placeholder="Try a small example, jot a thought, or use some paper.">${esc(scratch)}</textarea><small>This scratchpad stays in this tab. It is not saved or marked.</small></label></section>` : ''}<nav class="question-dots" aria-label="Move to a question">${questions.map((x, i) => `<button data-action="jump-question" data-index="${i}" class="${current === i ? 'current ' : ''}${responses.get(x.id)?.answer ? 'answered ' : ''}${flagged.has(x.id) ? 'flagged' : ''}" ${i < bounds().first || i > bounds().last ? 'disabled' : ''} aria-label="Question ${i + 1}${responses.get(x.id)?.answer ? ', answered' : ''}${flagged.has(x.id) ? ', flagged' : ''}" ${current === i ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}</nav><div class="row between wrap"><p class="small muted">You can change an answer before you finish.</p><div class="row">${attempt.mode === 'practice' ? '<button class="text-button small" data-action="thinking-tip">A thinking tip</button>' : ''}<button class="text-button small" data-action="report-question">Something unclear?</button></div></div>`;
+    return `${activeSection ? `<section class="mock-section-head"><span class="tag blue">Section ${activeSection.section_index} of ${sections.length}</span><strong>${esc(activeSection.title)}</strong><span class="small">Closed sections cannot be reopened.</span></section>` : ''}<section id="deadline-actions" class="notice warning mb" hidden><p>The time for this activity has ended. You can finish using the answers already accepted by the server.</p><button class="button mt" data-action="submit-saved">Finish with saved answers</button></section><div class="question-progress"><span>Question ${current + 1} of ${questions.length}</span><progress class="question-progress-bar" max="${questions.length}" value="${current + 1}" aria-label="Question progress"></progress><span>${answered} answered</span></div><section class="question-card" aria-labelledby="question-stem"><div class="row between"><span class="question-subject">${esc(q.subject)} · ${esc(q.skill || 'A little thinking')}</span>${flagged.has(q.id) ? '<span class="tag amber">Come back to this</span>' : ''}</div><h1 class="stem" id="question-stem">${renderMathText(q.stem)}</h1>${renderPromptExtras(q)}${(!q.question_type || q.question_type === 'text_mcq') ? `<fieldset class="answers" aria-label="Choose your answer"><legend class="sr-only">Choose one answer</legend>${(q.options || []).map(o => `<label class="answer-option"><input type="radio" name="answer" value="${esc(o.id)}" ${r?.answer === o.id ? 'checked' : ''}><span class="answer-letter" aria-hidden="true">${esc(o.id)}</span><span class="answer-text">${renderMathText(o.text)}</span></label>`).join('')}</fieldset>` : `<div id="advanced-question-input">${renderQuestionInput(q, r?.answer || '')}</div>`}<div class="question-tools"><button class="text-button" data-action="flag-question">${icon('flag')}${flagged.has(q.id) ? 'Unflag this question' : 'Come back to this one'}</button><div class="save-status ${r?.dirty ? 'error' : ''}" id="save-status" aria-live="polite">${icon(r?.dirty ? 'help' : 'check')}<span>${esc(r?.dirty ? 'Not saved yet. Keep this tab open and retry.' : saveLabel)}</span></div><button class="text-button" data-action="retry-answer" id="retry-answer" ${!r?.dirty ? 'hidden' : ''}>Retry saving</button><button class="text-button" data-action="reload-answers" id="reload-answers" hidden>Reload saved answers</button></div></section><div class="attempt-controls"><button class="button secondary" data-action="previous-question" ${current === bounds().first ? 'disabled' : ''}>${icon('back')}Back</button><button class="button ghost" data-action="scratchpad">${icon('edit')}Scratchpad</button>${current === bounds().last ? `<button class="button" data-action="finish-attempt">${activeSection && activeSection.section_index < sections.length ? 'Finish section' : 'Finish & reflect'} ${icon('check')}</button>` : `<button class="button" data-action="next-question">Next question ${icon('arrow')}</button>`}</div>${showScratch ? `<section class="scratchpad"><label class="field"><span>Room for a little thinking</span><textarea id="scratchpad" placeholder="Try a small example, jot a thought, or use some paper.">${esc(scratch)}</textarea><small>This scratchpad stays in this tab. It is not saved or marked.</small></label></section>` : ''}<nav class="question-dots" aria-label="Move to a question">${questions.map((x, i) => `<button data-action="jump-question" data-index="${i}" class="${current === i ? 'current ' : ''}${responses.get(x.id)?.answer ? 'answered ' : ''}${flagged.has(x.id) ? 'flagged' : ''}" ${i < bounds().first || i > bounds().last ? 'disabled' : ''} aria-label="Question ${i + 1}${responses.get(x.id)?.answer ? ', answered' : ''}${flagged.has(x.id) ? ', flagged' : ''}" ${current === i ? 'aria-current="step"' : ''}>${i + 1}</button>`).join('')}</nav><div class="row between wrap"><p class="small muted">You can change an answer before you finish.</p><div class="row">${attempt.mode === 'practice' ? '<button class="text-button small" data-action="thinking-tip">A thinking tip</button>' : ''}<button class="text-button small" data-action="report-question">Something unclear?</button></div></div>`;
   }
   function paint() {
     const host = document.getElementById('question-stage');
     telemetry.view(questions[current].id);
     host.innerHTML = questionHtml();
-    host.querySelector('fieldset').onchange = async event => {
-      const q = questions[current];
+    const q = questions[current];
+    const onAnswerChange = async val => {
       const previous = responses.get(q.id);
       responses.set(q.id, {
         question_version_id: q.id,
-        answer: event.target.value,
+        answer: val,
         revision: (previous?.revision || 0) + 1,
         dirty: true
       });
@@ -388,6 +462,13 @@ export async function attemptView(ctx, id) {
         await save(q.id);
       } catch {}
     };
+    const fs = host.querySelector('fieldset');
+    if (fs) {
+      fs.onchange = event => onAnswerChange(event.target.value);
+    } else {
+      const adv = host.querySelector('#advanced-question-input');
+      if (adv) bindQuestionInput(adv, q, onAnswerChange);
+    }
     const pad = host.querySelector('#scratchpad');
     if (pad) pad.oninput = e => scratch = e.target.value;
     updateTimer();
@@ -406,8 +487,16 @@ export async function attemptView(ctx, id) {
     if (deadlineActions) deadlineActions.hidden = remaining > 0 || !globalExpired && activeSection && activeSection.section_index < sections.length;
     node.textContent = remaining ? `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')} remaining` : 'Time is up · finish to see your reflection';
     if (!remaining) {
-      document.querySelectorAll('.answers input').forEach(input => input.disabled = true);
+      document.querySelectorAll('.answers input, #advanced-question-input input, #advanced-question-input select').forEach(input => input.disabled = true);
       if (!globalExpired && activeSection && activeSection.section_index < sections.length && !advancing && Date.now() - lastAdvanceTry > 5000) void advanceSection(true);
+      else if ((!activeSection || activeSection.section_index >= sections.length) && !advancing) {
+        advancing = true;
+        void Promise.allSettled([...queues.values()]).then(() => ctx.api.submitAttempt(id, requestId)).then(res => {
+          ctx.state.attemptCache.set(id, res);
+          ctx.state.boot = null;
+          ctx.navigate(`result/${id}`, true);
+        }).catch(() => { advancing = false; });
+      }
     }
   }
   function finish(useSaved = false) {
@@ -590,8 +679,12 @@ export async function resultView(ctx, id) {
     activityTitle = a.title || 'Saved activity',
     familyRoute = 'adult/home?learner=' + encodeURIComponent(a.learner_id),
     reportRoute = 'adult/progress?learner=' + encodeURIComponent(a.learner_id);
-  const items = r.items || [];
-  const content = `<section class="result-hero" data-attempt-id="${esc(a.id)}"><div class="result-badge" aria-hidden="true">🌱</div><span class="eyebrow">A little more discovered</span><h1 class="mt">${child ? 'You gave it a go.' : esc(activityTitle)}</h1>${child ? `<h2 class="mt">${esc(activityTitle)}</h2>` : ''}<p>Let’s look at what you’ve explored, and any ideas you might like to try another way.</p><div class="result-score">${esc(r.raw_score ?? 0)}<span>/ ${esc(r.max_score ?? 0)}</span></div><p class="small">marks · ${esc(a.mode || 'practice')} · ${date(a.submitted_at)}</p><div class="row wrap mt justify-center"><a class="button" href="#${child ? 'child/practice' : familyRoute}">${ctx.auth.child() ? 'Find another discovery' : 'Back to family space'} ${icon('arrow')}</a><a class="button secondary" href="#${child ? 'child/progress' : reportRoute}">See progress</a></div></section><section class="child-section"><div class="section-line"><h2>Your questions, revisited</h2><p>${esc(r.answered ?? items.filter(i => i.answer).length)} answered · ${esc(r.total_questions ?? items.length)} questions</p></div><p class="small mb">These are your saved answers and the question versions from this activity. Reading an explanation is a good review step; a fresh question helps show what you’ve learned.</p><div class="stack">${items.map((item, i) => {
+  const [items, analytics] = [
+    r.items || [],
+    await ctx.rpc('get_attempt_analytics', { p_attempt_id: id }).catch(() => null)
+  ];
+  const analyticsBanner = analytics ? `<section class="card mt mb"><div class="grid4"><div class="stat"><strong>${analytics.percentage}%</strong><span>Percentage</span></div><div class="stat"><strong>${analytics.correct_count}</strong><span>Correct</span></div><div class="stat"><strong>${analytics.incorrect_count}</strong><span>Incorrect</span></div><div class="stat"><strong>${analytics.unanswered_count}</strong><span>Unanswered</span></div></div>${(analytics.recommended_revision_topics || []).length ? `<p class="small mt"><strong>Recommended revision topics:</strong> ${analytics.recommended_revision_topics.map(t => esc(t)).join(', ')} · <a href="#child/revision">Open Revision Centre</a></p>` : ''}</section>` : '';
+  const content = `<section class="result-hero" data-attempt-id="${esc(a.id)}"><div class="result-badge" aria-hidden="true">🌱</div><span class="eyebrow">A little more discovered</span><h1 class="mt">${child ? 'You gave it a go.' : esc(activityTitle)}</h1>${child ? `<h2 class="mt">${esc(activityTitle)}</h2>` : ''}<p>Let’s look at what you’ve explored, and any ideas you might like to try another way.</p><div class="result-score">${esc(r.raw_score ?? 0)}<span>/ ${esc(r.max_score ?? 0)}</span></div><p class="small">marks · ${esc(a.mode || 'practice')} · ${date(a.submitted_at)}</p><div class="row wrap mt justify-center"><a class="button" href="#${child ? 'child/practice' : familyRoute}">${ctx.auth.child() ? 'Find another discovery' : 'Back to family space'} ${icon('arrow')}</a><a class="button secondary" href="#${child ? 'child/progress' : reportRoute}">See progress</a></div></section>${analyticsBanner}<section class="child-section"><div class="section-line"><h2>Your questions, revisited</h2><p>${esc(r.answered ?? items.filter(i => i.answer).length)} answered · ${esc(r.total_questions ?? items.length)} questions</p></div><p class="small mb">These are your saved answers and the question versions from this activity. Reading an explanation is a good review step; a fresh question helps show what you’ve learned.</p><div class="stack">${items.map((item, i) => {
     const findOption = value => (item.options || []).find(o => o.id === value)?.text || value || 'Not answered';
     return `<article class="review-item"><div class="row between"><span class="tag">QUESTION ${i + 1}</span><span class="tag ${item.is_correct ? 'green' : 'amber'}">${item.is_correct ? 'A good connection' : 'Something to explore'}</span></div>${item.withdrawn ? '<div class="notice warning mt">This question has been withdrawn for review. The original marks are retained as a historical record; current skill estimates exclude it.</div>' : ''}<h3>${esc(item.stem)}</h3><div class="answer-review"><div class="answer-box"><small>Your answer</small>${esc(findOption(item.answer))}</div><div class="answer-box correct"><small>Correct answer</small>${esc(findOption(item.correct_answer))}</div></div><p class="explanation">${esc(item.explanation || 'An explanation has not been supplied for this question yet.')}</p></article>`;
   }).join('')}</div></section><p class="small text-center mt">A score is one moment in your learning. It doesn’t tell your whole story.</p>`;

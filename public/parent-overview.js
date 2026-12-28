@@ -1,5 +1,145 @@
 import { analyseLearning } from './learning-engine.js';
-import { esc, icon, subjectIcon, date, notice } from './ui.js';
+import { esc, icon, subjectIcon, date, notice, modal, toast } from './ui.js';
+
+export function renderParentReportMarkup(report) {
+  const subjectsList = Array.isArray(report.subject_performance) ? report.subject_performance : [];
+  const historyList = Array.isArray(report.examination_history) ? report.examination_history : [];
+  const strengths = Array.isArray(report.strengths) ? report.strengths : [];
+  const attention = Array.isArray(report.areas_needing_attention) ? report.areas_needing_attention : [];
+  const nextSteps = Array.isArray(report.recommended_next_activities) ? report.recommended_next_activities : [];
+
+  return `<article class="parent-report-sheet" aria-label="Progress report for ${esc(report.learner_name)}">
+    <div class="row between wrap">
+      <div>
+        <span class="eyebrow">MyRank Progress Report</span>
+        <h2 class="mt">${esc(report.learner_name)}${report.year_group ? ` · Year ${esc(report.year_group)}` : ''}</h2>
+        <p class="small muted">Reporting period: Last ${esc(report.reporting_period_days)} days · Generated ${date(report.generated_at)}</p>
+      </div>
+    </div>
+
+    <div class="grid3 mt">
+      <div class="stat"><strong>${esc(report.lessons_completed ?? 0)}</strong><span>Lessons completed</span></div>
+      <div class="stat"><strong>${esc(report.homework?.completed ?? 0)} / ${esc((report.homework?.assigned ?? 0) + (report.homework?.completed ?? 0))}</strong><span>Homework completed</span></div>
+      <div class="stat"><strong>${esc(historyList.length)}</strong><span>Recent submitted assessments</span></div>
+    </div>
+
+    <section class="mt">
+      <h3>Four-Subject Performance</h3>
+      <div class="data-table-wrap mt"><table>
+        <thead><tr><th>Subject</th><th>Attempted</th><th>Correct</th><th>Accuracy</th><th>Status</th></tr></thead>
+        <tbody>
+          ${subjectsList.map(s => `<tr>
+            <td><strong>${esc(s.subject)}</strong></td>
+            <td>${esc(s.questions_attempted ?? 0)}</td>
+            <td>${esc(s.questions_correct ?? 0)}</td>
+            <td>${s.insufficient_data ? '—' : `${esc(s.accuracy)}%`}</td>
+            <td>${esc(s.status_label || (s.insufficient_data ? 'Not enough data yet' : ''))}</td>
+          </tr>`).join('') || '<tr><td colspan="5">Not enough data yet.</td></tr>'}
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="mt">
+      <h3>Examination History</h3>
+      ${historyList.length ? `<div class="data-table-wrap mt"><table>
+        <thead><tr><th>Assessment</th><th>Subject</th><th>Type</th><th>Score</th><th>Date</th></tr></thead>
+        <tbody>
+          ${historyList.map(h => `<tr>
+            <td>${esc(h.title)}</td>
+            <td>${esc(h.subject)}</td>
+            <td>${esc(h.attempt_kind === 'mock_exam' ? 'Mock exam' : 'Practice')}</td>
+            <td>${esc(h.raw_score)} / ${esc(h.max_score)} (${h.percentage === null ? '—' : esc(h.percentage) + '%'})</td>
+            <td>${date(h.submitted_at)}</td>
+          </tr>`).join('')}
+        </tbody>
+      </table></div>` : '<p class="small muted mt">Not enough data yet.</p>'}
+    </section>
+
+    <section class="grid2 mt">
+      <div class="card">
+        <h3>Strengths</h3>
+        ${strengths.length ? `<ul>${strengths.map(s => `<li class="small">${esc(s.skill)} (${Math.round(Number(s.accuracy) * 100)}%)</li>`).join('')}</ul>` : '<p class="small muted">Not enough data yet.</p>'}
+      </div>
+      <div class="card">
+        <h3>Topics Needing Attention</h3>
+        ${attention.length ? `<ul>${attention.map(t => `<li class="small">${esc(t.skill)} (${Math.round(Number(t.accuracy) * 100)}%)</li>`).join('')}</ul>` : '<p class="small muted">Not enough data yet.</p>'}
+      </div>
+    </section>
+
+    ${nextSteps.length ? `<section class="mt"><h3>Recommended Next Activities</h3><ul>${nextSteps.map(step => `<li class="small">${esc(step)}</li>`).join('')}</ul></section>` : ''}
+
+    <hr class="divider mt">
+    <p class="small muted"><strong>Privacy:</strong> ${esc(report.privacy_note || 'Private AI Tutor conversations and private textbook notes are excluded from parent reports.')}</p>
+    <p class="small muted mt"><strong>Important:</strong> ${esc(report.admission_disclaimer || 'Results reflect recorded MyRank activity only and do not predict or guarantee admission to any school.')}</p>
+  </article>`;
+}
+
+export function openParentReportModal(ctx, learnerId) {
+  let latestReport = null;
+  modal(
+    'Download Progress Report',
+    `<div class="form">
+      <div class="row wrap between">
+        <label class="field">
+          <span>Reporting period</span>
+          <select id="report-days">
+            <option value="7">Last 7 days</option>
+            <option value="30" selected>Last 30 days</option>
+            <option value="90">Last 90 days</option>
+          </select>
+        </label>
+        <div class="row wrap no-print">
+          <button type="button" class="button secondary small" id="report-print-btn" disabled>Print / Save PDF</button>
+          <button type="button" class="button secondary small" id="report-json-btn" disabled>Download JSON</button>
+        </div>
+      </div>
+      <div id="report-preview" class="mt" aria-live="polite"><p class="small muted">Loading progress report…</p></div>
+    </div>`,
+    (dialog) => {
+      const daysSelect = dialog.querySelector('#report-days');
+      const preview = dialog.querySelector('#report-preview');
+      const printBtn = dialog.querySelector('#report-print-btn');
+      const jsonBtn = dialog.querySelector('#report-json-btn');
+
+      const loadReport = async () => {
+        preview.innerHTML = '<p class="small muted">Loading progress report…</p>';
+        printBtn.disabled = true;
+        jsonBtn.disabled = true;
+        try {
+          latestReport = await ctx.rpc('generate_parent_progress_report', {
+            p_learner_id: learnerId,
+            p_days: Number(daysSelect.value || 30)
+          });
+          preview.innerHTML = renderParentReportMarkup(latestReport);
+          printBtn.disabled = false;
+          jsonBtn.disabled = false;
+        } catch (err) {
+          latestReport = null;
+          preview.innerHTML = `<p class="small muted" role="alert">${esc(ctx.error(err))}</p>`;
+        }
+      };
+
+      daysSelect.onchange = loadReport;
+      printBtn.onclick = () => {
+        if (!latestReport) return;
+        window.print();
+      };
+      jsonBtn.onclick = () => {
+        if (!latestReport) return;
+        const blob = new Blob([JSON.stringify(latestReport, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `myrank-progress-report-${daysSelect.value}d-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        toast('Progress report downloaded.');
+      };
+
+      loadReport();
+    }
+  );
+}
 const subjects = [{
   code: 'Mathematics',
   name: 'Mathematics',
@@ -177,7 +317,12 @@ export async function parentOverview(ctx, boot, learner) {
   const args = {
     p_learner_id: learner.id
   };
-  const [progressResult, intelligence] = await Promise.all([ctx.rpc('get_progress', args).catch(() => null), ctx.rpc('get_learning_evidence', args).then(analyseLearning).catch(() => null)]);
+  const [progressResult, intelligence, aiSummary, notifications] = await Promise.all([
+    ctx.rpc('get_progress', args).catch(() => null),
+    ctx.rpc('get_learning_evidence', args).then(analyseLearning).catch(() => null),
+    ctx.rpc('get_learner_ai_summary', args).catch(() => null),
+    ctx.rpc('list_adult_notifications', {}).catch(() => [])
+  ]);
   const unavailable = !progressResult;
   const progress = progressResult || {
     attempts: (boot.recent_attempts || []).filter(a => a.learner_id === learner.id)
@@ -210,8 +355,19 @@ export async function parentOverview(ctx, boot, learner) {
       </section>
       <section class="card overview-history" aria-labelledby="overview-score-title"><div class="overview-section-head"><div><h2 id="overview-score-title">${icon('progress')} Recent activity scores</h2></div><a href="${progressLink}">All results ${icon('arrow')}</a></div><p class="overview-section-copy">${model.recent.length ? 'Latest ' + model.recent.length + ' online ' + (model.recent.length === 1 ? 'activity' : 'activities') + ', oldest first.' : 'A record of their learning, as it happens.'}</p>${scoreHistory(model)}</section>
       <section class="card overview-plan-card" aria-labelledby="overview-plan-title"><div class="overview-section-head"><div><h2 id="overview-plan-title">${icon('clock')} Coming up</h2></div><a href="${planLink}">View plan ${icon('arrow')}</a></div>${planRows(model, boot, learner)}<button class="button secondary small" data-action="assign" data-id="${esc(learner.id)}">${icon('plus')} Assign an activity</button>${model.pendingPapers.length ? `<a class="overview-paper-alert" href="${progressLink}">${icon('print')}<span>${model.pendingPapers.length} paper ${model.pendingPapers.length === 1 ? 'result needs' : 'results need'} your verification</span>${icon('arrow')}</a>` : ''}</section>
+      <section class="card" aria-labelledby="overview-ai-title">
+        <div class="overview-section-head"><div><h2 id="overview-ai-title">${icon('sparkles')} AI Learning Insights</h2></div><a href="#adult/support?learner=${esc(learner.id)}">Support &amp; AI plan ${icon('arrow')}</a></div>
+        ${aiSummary ? `
+          <p class="small muted">14-day consistency: <strong>${esc(aiSummary.learning_consistency?.active_days_14d ?? 0)} active days</strong> · ${esc(aiSummary.learning_consistency?.submitted_attempts_14d ?? 0)} completed activities · Private AI chats remain private to ${name}.</p>
+          ${(aiSummary.strengths || []).length ? `<p class="small mt"><strong>Strengths:</strong> ${aiSummary.strengths.slice(0, 3).map(s => `${esc(s.skill)} (${Math.round(Number(s.accuracy) * 100)}%)`).join(' · ')}</p>` : ''}
+          ${(aiSummary.topics_needing_attention || []).length ? `<p class="small mt"><strong>Needs attention:</strong> ${aiSummary.topics_needing_attention.slice(0, 3).map(t => `${esc(t.skill)} (${Math.round(Number(t.accuracy) * 100)}%)`).join(' · ')}</p>` : ''}
+          ${(aiSummary.exam_prep_recommendations || []).slice(0, 2).map(rec => `<p class="small mt">${esc(rec)}</p>`).join('')}
+        ` : '<p class="small muted">AI learning insights will appear as practice and assessment evidence grows.</p>'}
+        ${(notifications || []).length ? `<div class="stack mt"><strong>Recent updates</strong>${notifications.slice(0, 2).map(n => `<p class="small muted">${esc(n.title)}: ${esc(n.body)}</p>`).join('')}</div>` : ''}
+      </section>
     </div>
     <nav class="overview-short-actions" aria-label="Learning shortcuts">
+      <button class="button small" type="button" data-action="download-report" data-id="${esc(learner.id)}">Download Progress Report ${icon('print')}</button>
       <a class="button secondary small" href="${routeFor('schools', learner)}">School readiness ${icon('arrow')}</a>
       <button class="button secondary small" data-action="open-learner" data-id="${esc(learner.id)}">Open ${name}'s space ${icon('arrow')}</button>
       <button class="text-button" data-action="encouragement" data-id="${esc(learner.id)}">${icon('heart')} ${model.encouragement ? 'Send another encouragement' : 'Send encouragement'}</button>

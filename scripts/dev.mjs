@@ -15,6 +15,7 @@ const mime = {
   '.mp4': 'video/mp4',
   '.pdf': 'application/pdf',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.md': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2'
 };

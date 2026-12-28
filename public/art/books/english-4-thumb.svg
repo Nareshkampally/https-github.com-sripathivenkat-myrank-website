@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 500" width="152" height="200" role="img" aria-label="MyRank English Book 4: 11+ Examination Mastery">
+  <defs>
+    <linearGradient id="g-english-4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ECFDF5"/>
+      <stop offset="100%" stop-color="#D1FAE5"/>
+    </linearGradient>
+  </defs>
+  <rect width="380" height="500" rx="18" fill="url(#g-english-4)"/>
+  <rect x="0" y="0" width="16" height="500" fill="#059669"/>
+  <rect x="34" y="28" width="110" height="28" rx="14" fill="#047857"/>
+  <text x="89" y="47" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#FFFFFF" letter-spacing="0.06em">MYRANK</text>
+  <text x="346" y="47" text-anchor="end" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" fill="#059669">BOOK 4 OF 4</text>
+  <text x="34" y="96" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#059669" letter-spacing="0.04em">ENGLISH</text>
+  <text x="34" y="132" font-family="Georgia, serif" font-size="28" font-weight="700" fill="#0F172A">11+ Examination Mastery</text>
+  <rect x="34" y="152" width="312" height="165" rx="14" fill="#FFFFFF" fill-opacity="0.72" stroke="#059669" stroke-opacity="0.18"/>
+  
+      <path d="M75 215 Q135 190 195 215 L195 295 Q135 270 75 295 Z" fill="none" stroke="#059669" stroke-width="4" opacity="0.3"/>
+      <path d="M195 215 Q255 190 315 215 L315 295 Q255 270 195 295 Z" fill="none" stroke="#059669" stroke-width="4" opacity="0.3"/>
+      <line x1="95" y1="238" x2="175" y2="238" stroke="#059669" stroke-width="3" opacity="0.25"/>
+      <line x1="95" y1="256" x2="165" y2="256" stroke="#059669" stroke-width="3" opacity="0.25"/>
+      <text x="225" y="255" font-family="Georgia, serif" font-size="44" font-weight="700" fill="#059669" opacity="0.25">“Aa”</text>
+  <rect x="34" y="344" width="136" height="30" rx="8" fill="#FFFFFF" stroke="#059669" stroke-opacity="0.35"/>
+  <text x="102" y="364" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="600" fill="#047857">11+ Mastery</text>
+  <text x="34" y="408" font-family="system-ui, -apple-system, sans-serif" font-size="13" fill="#334155">Timed exam technique, speed and accuracy</text>
+  <text x="34" y="466" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#64748B">UK 11+ Digital Tuition Academy</text>
+</svg>

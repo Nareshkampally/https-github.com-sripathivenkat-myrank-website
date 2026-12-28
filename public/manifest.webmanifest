@@ -1,0 +1,16 @@
+{
+  "name": "MyRank 11+ Academy",
+  "short_name": "MyRank",
+  "description": "UK 11+ and Independent School Digital Tuition Academy",
+  "start_url": "/platform.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -121,7 +121,9 @@ Deno.serve(async (req: Request) => {
       p_job_id: jobId,
       p_version_id: saved.version.id,
       p_provider: 'Gemini',
-      p_model: model
+      p_model: model,
+      p_input_tokens: payload.usageMetadata?.promptTokenCount ?? null,
+      p_output_tokens: payload.usageMetadata?.candidatesTokenCount ?? null
     });
     return response(201, {
       question: saved.question,
